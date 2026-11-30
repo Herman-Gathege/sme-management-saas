@@ -288,13 +288,26 @@ def get_sales_for_owner():
             for item in sale.items
         ]
 
+        # result.append({
+        #     "sale_id": sale.id,
+        #     "staff": sale.user.full_name if sale.user else "Unknown",
+        #     "total_amount": float(sale.total_amount),
+        #     "created_at": sale.created_at.replace(tzinfo=timezone.utc).astimezone(tz).isoformat(),
+        #     "items": sale_items,
+        #     "payment_method": sale.payment_method
+        # })
+
         result.append({
             "sale_id": sale.id,
             "staff": sale.user.full_name if sale.user else "Unknown",
             "total_amount": float(sale.total_amount),
             "created_at": sale.created_at.replace(tzinfo=timezone.utc).astimezone(tz).isoformat(),
             "items": sale_items,
-            "payment_method": sale.payment_method
+            "payment_method": sale.payment_method,
+
+            "kra_status": sale.kra_status,
+            "icn": sale.kra_icn,
+            "control_number": sale.kra_control_number,
         })
 
         print("Request JSON:", request.json)
