@@ -1,3 +1,5 @@
+// frontend/src/features/kra_compliant/settings/KRASetup.jsx
+
 import { useState } from "react";
 import { apiFetch } from "../../../api/client"; // adjust path if needed
 

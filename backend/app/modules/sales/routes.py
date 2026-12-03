@@ -1,7 +1,8 @@
 #backend/app/modules/sales/routes.py
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 from app.extensions import db
+from app.services.receipt_generator import ReceiptGenerator
 from ...models.sale import Sale
 from ...models.sale_item import SaleItem
 from ...models.stock import Stock
@@ -12,11 +13,14 @@ from ...models.device import Device
 from datetime import timezone
 from zoneinfo import ZoneInfo
 
+
 from sqlalchemy.orm import joinedload
 
-from app.services.etims.client import EtimsClient
-from app.services.etims.payload_builder import EtimsPayloadBuilder
-from app.services.etims.response_handler import EtimsResponseHandler
+# from app.services.etims.client import EtimsClient
+# from app.services.etims.payload_builder import EtimsPayloadBuilder
+# from app.services.etims.response_handler import EtimsResponseHandler
+
+# from app.tasks.etims_tasks import transmit_sale_task
 
 
 sales_bp = Blueprint("sales", __name__)
@@ -45,12 +49,19 @@ def create_sale():
     if not current_org_id:
         return jsonify({"error": "User not assigned to an organization"}), 403
 
+
+    print("==== SALES PAYLOAD ====")
+    print(request.json)
+    print("========================")
+
     # -----------------------
     # Branch Validation
     # -----------------------
-    branch_id = data.get("branch_id")
+    # branch_id = data.get("branch_id")
+
+    branch_id = user.branch_id
     if not branch_id:
-        return jsonify({"error": "Branch is required"}), 400
+        return jsonify({"error": "User is not assigned to a branch"}), 400
 
     branch = Branch.query.filter_by(
         id=branch_id,
@@ -67,19 +78,22 @@ def create_sale():
     if not device_id:
         return jsonify({"error": "Device is required"}), 400
 
-    device = Device.query.filter_by(
-        id=device_id,
-        branch_id=branch.id,
-        organization_id=current_org_id
-    ).first()
+    device = (
+        Device.query
+        .filter(Device.id == device_id)
+        .filter(Device.branch_id == branch.id)
+        .join(Branch)                     # or .join(Device.branch)
+        .filter(Branch.organization_id == current_org_id)
+        .first()
+    )
 
     if not device:
-        return jsonify({"error": "Invalid device for this branch"}), 404
+        return jsonify({"error": "Invalid device for this branch or organization"}), 404
 
     # -----------------------
     # Payment Validation
     # -----------------------
-    payment_method = data.get("paymentMethod", "").lower()
+    payment_method = data.get("payment_method", "").lower()
     if payment_method not in ["cash", "mpesa", "credit"]:
         return jsonify({"error": "Invalid payment method"}), 400
 
@@ -174,27 +188,41 @@ def create_sale():
         # -----------------------
         # KRA Transmission
         # -----------------------
+        # try:
+        #     client = EtimsClient(current_org_id)
+        #     payload = EtimsPayloadBuilder.build_invoice_payload(sale)
+        #     response = client.send_invoice(payload)
+        #     result = EtimsResponseHandler.handle(response)
+
+        #     sale.kra_status = result["status"]
+
+        #     if result["status"] == "SENT":
+        #         sale.kra_icn = result["icn"]
+        #         sale.kra_qr_code = result["qr_code"]
+        #         sale.kra_control_number = result["control_number"]
+        #         sale.kra_response_payload = result["raw_response"]
+        #     else:
+        #         sale.kra_response_payload = {"error": result.get("error")}
+
+        # except Exception as e:
+        #     sale.kra_status = "FAILED"
+        #     sale.kra_response_payload = {"error": str(e)}
+
+        # db.session.commit()
+        from app.celery_app import celery
+
+        print("Broker URL:", celery.conf.broker_url)
+        print("Result Backend:", celery.conf.result_backend)
+        
         try:
-            client = EtimsClient(current_org_id)
-            payload = EtimsPayloadBuilder.build_invoice_payload(sale)
-            response = client.send_invoice(payload)
-            result = EtimsResponseHandler.handle(response)
-
-            sale.kra_status = result["status"]
-
-            if result["status"] == "SENT":
-                sale.kra_icn = result["icn"]
-                sale.kra_qr_code = result["qr_code"]
-                sale.kra_control_number = result["control_number"]
-                sale.kra_response_payload = result["raw_response"]
-            else:
-                sale.kra_response_payload = {"error": result.get("error")}
+            # from celery import current_app
+            # print("FLASK broker:", current_app.conf.broker_url)
+            
+            from app.tasks.etims_tasks import transmit_sale_task
+            transmit_sale_task.delay(sale.id)
 
         except Exception as e:
-            sale.kra_status = "FAILED"
-            sale.kra_response_payload = {"error": str(e)}
-
-        db.session.commit()
+            print("Celery not available:", str(e))
 
         # -----------------------
         # Response
@@ -217,6 +245,8 @@ def create_sale():
 
     except Exception as e:
         db.session.rollback()
+        import traceback
+        traceback.print_exc()
         return jsonify({"error": str(e)}), 500
 
 
@@ -258,13 +288,35 @@ def get_sales_for_owner():
             for item in sale.items
         ]
 
+        # result.append({
+        #     "sale_id": sale.id,
+        #     "staff": sale.user.full_name if sale.user else "Unknown",
+        #     "total_amount": float(sale.total_amount),
+        #     "created_at": sale.created_at.replace(tzinfo=timezone.utc).astimezone(tz).isoformat(),
+        #     "items": sale_items,
+        #     "payment_method": sale.payment_method
+        # })
+
         result.append({
             "sale_id": sale.id,
             "staff": sale.user.full_name if sale.user else "Unknown",
             "total_amount": float(sale.total_amount),
             "created_at": sale.created_at.replace(tzinfo=timezone.utc).astimezone(tz).isoformat(),
             "items": sale_items,
-            "payment_method": sale.payment_method
+            "payment_method": sale.payment_method,
+
+            "kra_status": sale.kra_status,
+            "icn": sale.kra_icn,
+            "control_number": sale.kra_control_number,
         })
 
+        print("Request JSON:", request.json)
     return jsonify(result), 200
+    
+
+
+# ✅ SALE RECEIPT
+@sales_bp.route("/<int:sale_id>/receipt", methods=["GET"])
+def get_receipt(sale_id):
+    receipt = ReceiptGenerator.generate(sale_id)
+    return receipt, 200
