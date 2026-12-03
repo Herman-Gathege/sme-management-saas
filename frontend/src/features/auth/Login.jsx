@@ -1,76 +1,99 @@
 // src/features/auth/Login.jsx
 import { useState } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
 import { loginUser } from "../../api/auth";
-// import styles from "./AuthForm.module.css"; // CSS module for styling
+import PublicNavbar from "../../components/PublicNavbar";
 
 export default function Login() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  
-
   const handleSubmit = async (e) => {
-  e.preventDefault();
-  setLoading(true);
-  setError("");
+    e.preventDefault();
+    setLoading(true);
+    setError("");
 
-  try {
-    const data = await loginUser({ email, password });
+    try {
+      const data = await loginUser({ email, password });
 
-    // ✅ save both tokens once
-    localStorage.setItem("token", data.access_token);
-    localStorage.setItem("refresh", data.refresh_token);
+      localStorage.setItem("token", data.access_token);
+      localStorage.setItem("refresh", data.refresh_token);
 
-    window.location.href = "/dashboard";
-  } catch (err) {
-    setError("Invalid email or password");
-    console.error(err);
-  } finally {
-    setLoading(false);
-  }
-};
-
-
- 
+      navigate("/dashboard");
+    } catch (err) {
+      setError("Invalid email or password");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-  <div className="auth-page">
-    <form className="auth-card card form-stack" onSubmit={handleSubmit}>
-      <h2 className="text-center">Login</h2>
+    <div className="auth-page-wrapper">
+      <PublicNavbar />
 
-      <input
-        type="email"
-        placeholder="Email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        className="input"
-        required
-        autoComplete="email"
-      />
+      <main className="auth-page">
+        <div className="auth-page-illustration hidden-on-mobile" aria-hidden="true">
+          <img src="/assets/auth-image.jpeg" alt="" />
+        </div>
 
-      <input
-        type="password"
-        placeholder="Password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        className="input"
-        required
-        autoComplete="current-password"
-      />
+        <form className="auth-card card form-stack" onSubmit={handleSubmit}>
+          <div className="auth-card-header">
+            <NavLink to="/" className="auth-card-brand" aria-label="Azani SmartDuka - Home">
+              <img src="/assets/azani-logo 1.png" alt="" className="auth-card-logo" />
+              <span>Azani SmartDuka</span>
+            </NavLink>
+            <h2>Welcome back</h2>
+            <p className="text-muted">Sign in to your account</p>
+          </div>
 
-      <button
-        type="submit"
-        className="btn btn-primary"
-        disabled={loading}
-      >
-        {loading ? "Logging in..." : "Login"}
-      </button>
+          <div className="form-stack">
+            <div className="form-field">
+              <label htmlFor="email" className="form-label">Email</label>
+              <input
+                type="email"
+                id="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="input"
+                required
+                autoComplete="email"
+              />
+            </div>
 
-      {error && <p className="text-error text-center">{error}</p>}
-    </form>
-  </div>
-);
+            <div className="form-field">
+              <label htmlFor="password" className="form-label">Password</label>
+              <input
+                type="password"
+                id="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="input"
+                required
+                autoComplete="current-password"
+              />
+            </div>
+          </div>
 
+          <button type="submit" className="btn btn-primary btn-lg" disabled={loading}>
+            {loading ? "Signing in..." : "Sign In"}
+          </button>
+
+          {error && <p className="text-error text-center mt-md" role="alert">{error}</p>}
+
+          <p className="text-center text-sm text-muted mt-lg">
+            Don't have an account?{" "}
+            <NavLink to="/register" className="company-blue">
+              Create one
+            </NavLink>
+          </p>
+        </form>
+      </main>
+    </div>
+  );
 }

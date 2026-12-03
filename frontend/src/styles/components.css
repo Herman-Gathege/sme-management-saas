@@ -54,7 +54,7 @@
 /* Small screens (mobile) */
 @media (max-width: 768px) {
   .btn {
-    height: 44px; /* slightly smaller height */
+    height: 44px;
     font-size: 13px;
     padding: 0 15px;
     min-width: 100px;
@@ -64,8 +64,8 @@
 /* Extra small screens */
 @media (max-width: 480px) {
   .btn {
-    height: 40px;
-    font-size: 12px;
+    height: 44px;
+    font-size: 13px;
     padding: 0 12px;
     min-width: 80px;
   }

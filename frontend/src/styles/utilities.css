@@ -117,7 +117,17 @@
   }
 }
 
-/* visible on mobile, hidden on desktop */
+/* hidden on mobile, visible on tablet+ */
+.hidden-on-mobile {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .hidden-on-mobile {
+    display: block;
+  }
+}
+
 /* visible on mobile, hidden on desktop */
 .hidden-desktop {
   display: inherit;
