@@ -300,6 +300,7 @@
   animation: dropdownFade 0.15s ease;
   max-height: 80vh; /* never exceed viewport height */
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 
@@ -609,4 +610,17 @@
   padding: 10px 14px;
   border-radius: 6px;
   font-size: 14px;
+}
+
+.dropdown-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  max-height: 60vh;
+}
+
+.dropdown-footer {
+  flex: 0 0 auto;
+  padding: 8px;
+  border-top: 1px solid #e5e7eb;
+  background: #fff;
 }

@@ -86,7 +86,7 @@ export default function Navbar() {
           className="avatar cursor-pointer"
           onClick={() => setOpen((o) => !o)}
         >
-          {user.full_name.charAt(0).toUpperCase()}
+          {user.full_name ? user.full_name.charAt(0).toUpperCase() : "?"}
         </div>
 
         {/* Chevron */}
@@ -104,10 +104,11 @@ export default function Navbar() {
         {open && (
             <div className="dropdown dropdown-lg">
 
+            <div className="dropdown-scroll">
               {/* USER HEADER */}
               <div className="dropdown-header">
                 <div className="avatar avatar-sm">
-                  {user.full_name.charAt(0).toUpperCase()}
+                  {user.full_name ? user.full_name.charAt(0).toUpperCase() : "?"}
                 </div>
 
                 <div className="dropdown-user-info">
@@ -117,15 +118,6 @@ export default function Navbar() {
               </div>
 
               <div className="dropdown-divider" />
-
-              {/* PROFILE */}
-              {/* <NavLink
-                to="/owner/profile"
-                className="dropdown-item"
-                onClick={() => setOpen(false)}
-              >
-                My Profile
-              </NavLink> */}
 
               {/* NAVIGATION */}
               {navigation.map((item) =>
@@ -151,13 +143,13 @@ export default function Navbar() {
                     </NavLink>
                   ),
               )}
+            </div>
 
-              <div className="dropdown-divider" />
-
-              {/* LOGOUT */}
-              <button className="btn btn-secondary mr-sm ml-sm" onClick={logout}>
+            <div className="dropdown-footer">
+              <button className="btn btn-secondary" onClick={logout}>
                 Logout
               </button>
+            </div>
 
             </div>
           )}
