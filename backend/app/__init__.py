@@ -1,5 +1,6 @@
 # backend/app/__init__.py
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
+from werkzeug.exceptions import HTTPException
 from flask_cors import CORS
 from sqlalchemy import text
 
@@ -95,5 +96,11 @@ def create_app():
 
     # Configure Celery
     create_celery(app)
+
+    @app.errorhandler(HTTPException)
+    def handle_http_exception(exc):
+        if request.path.startswith(("/api/", "/auth/")):
+            return jsonify({"error": exc.description}), exc.code
+        return exc
 
     return app

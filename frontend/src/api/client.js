@@ -1,5 +1,7 @@
 // //frontend/src/api/client.js
 
+import { clearAuthStorage } from "../utils/auth";
+
 const API_BASE = import.meta.env.VITE_API_URL;
 
 export async function apiFetch(url, options = {}, _retry = false) {
@@ -31,10 +33,7 @@ export async function apiFetch(url, options = {}, _retry = false) {
     const refresh = localStorage.getItem("refresh");
 
     if (!refresh) {
-      localStorage.removeItem("token");
-      localStorage.removeItem("refresh");
-      localStorage.removeItem("role");
-      localStorage.removeItem("org");
+      clearAuthStorage();
       throw Object.assign(new Error("No refresh token"), {
         status: 401,
         auth: true,
@@ -49,10 +48,7 @@ export async function apiFetch(url, options = {}, _retry = false) {
     });
 
     if (!refreshRes.ok) {
-      localStorage.removeItem("token");
-      localStorage.removeItem("refresh");
-      localStorage.removeItem("role");
-      localStorage.removeItem("org");
+      clearAuthStorage();
       throw Object.assign(new Error("Refresh failed"), {
         status: refreshRes.status || 401,
         auth: true,
