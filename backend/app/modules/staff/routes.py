@@ -209,6 +209,8 @@ def update_password(id):
     new_password = data.get("new_password")
     if not new_password:
         return jsonify({"error": "Missing new_password"}), 400
+    if len(new_password) < 8:
+        return jsonify({"error": "Password must be at least 8 characters"}), 400
 
     staff = User.query.get(id)
     staff.password_hash = generate_password_hash(new_password)

@@ -35,7 +35,7 @@ def login():
 
     # 1️⃣ Validate credentials FIRST
     if not user or not user.check_password(data.get("password")):
-        return jsonify({"error": "Invalid Email or Password Try Again"}), 401
+        return jsonify({"error": "Invalid credentials"}), 401
 
     # 2️⃣ If user belongs to organization → validate org
     if user.organization_id:
@@ -115,7 +115,7 @@ def me():
     claims = get_jwt()
 
     user = User.query.get(user_id)
-    if not user:
+    if not user or not user.is_active:
         return jsonify({"error": "Invalid token"}), 401
 
     response = {

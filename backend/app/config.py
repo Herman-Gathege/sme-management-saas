@@ -34,6 +34,8 @@ class Config:
     if not JWT_SECRET_KEY:
         raise RuntimeError("JWT_SECRET_KEY is not set")
 
+    JWT_ALGORITHM = "HS256"
+
     JWT_TOKEN_LOCATION = ["headers"]
     JWT_HEADER_NAME = "Authorization"
     JWT_HEADER_TYPE = "Bearer"
