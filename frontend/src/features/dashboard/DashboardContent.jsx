@@ -17,9 +17,9 @@ export default function DashboardContent({ roleLabel }) {
         Welcome, <span className="company-blue text-bold">{user.full_name}</span> 👋
       </div>
 
-      <div className="grid grid-cols-1 grid-cols-3 gap-md">
+       <div className="grid grid-cols-1 grid-cols-3 gap-md">
         <StockAlerts />
-        <TodaysSales />
+        {user.role === "owner" && <TodaysSales />}
         <TodaysCreditSales />
       </div>
       <div className="mt-md">
