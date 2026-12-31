@@ -16,14 +16,15 @@ class ReceiptGenerator:
             "payment_method": sale.payment_method,
 
             "staff": sale.user.full_name if sale.user else None,
-            "customer": sale.customer.name if sale.customer else None,
+            "customer": sale.customer.full_name if sale.customer else None,
 
             "items": [
                 {
                     "name": item.stock.name,
                     "quantity": item.quantity,
-                    "price": item.price,
-                    "line_total": item.quantity * item.price
+                    "price": item.unit_price,
+                    "line_total": item.quantity * item.unit_price
+
                 }
                 for item in sale.items
             ],
