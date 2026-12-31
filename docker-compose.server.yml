@@ -98,7 +98,7 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_API_URL: ${VITE_API_URL:-}
+        VITE_API_URL: ""
     image: sme-management-saas-web:local
     container_name: sme_web
     restart: unless-stopped

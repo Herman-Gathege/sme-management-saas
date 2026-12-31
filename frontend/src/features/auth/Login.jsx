@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { loginUser } from "../../api/auth";
+import { getTokenMeta } from "../../utils/jwt";
 import PublicNavbar from "../../components/PublicNavbar";
 
 export default function Login() {
@@ -9,11 +10,12 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    if (submitting) return;
+    setSubmitting(true);
     setError("");
 
     try {
@@ -22,12 +24,20 @@ export default function Login() {
       localStorage.setItem("token", data.access_token);
       localStorage.setItem("refresh", data.refresh_token);
 
+      const meta = getTokenMeta(data.access_token);
+      if (meta) {
+        localStorage.setItem("role", meta.role || "");
+        localStorage.setItem(
+          "org",
+          meta.organizationId != null ? String(meta.organizationId) : ""
+        );
+      }
+
       navigate("/dashboard");
     } catch (err) {
       setError("Invalid email or password");
-      console.error(err);
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -80,8 +90,8 @@ export default function Login() {
             </div>
           </div>
 
-          <button type="submit" className="btn btn-primary btn-lg" disabled={loading}>
-            {loading ? "Signing in..." : "Sign In"}
+          <button type="submit" className="btn btn-primary btn-lg" disabled={submitting}>
+            {submitting ? "Signing in…" : "Sign In"}
           </button>
 
           {error && <p className="text-error text-center mt-md" role="alert">{error}</p>}

@@ -31,7 +31,11 @@ export const loginUser = async (data) => {
 export const getMe = async () => {
   const res = await apiFetch("/auth/me");
 
-  if (!res.ok) throw new Error("Unauthorized");
+  if (!res.ok) {
+    const err = new Error("Unauthorized");
+    err.status = res.status;
+    throw err;
+  }
 
   return res.json();
 };

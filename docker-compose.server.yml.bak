@@ -1,0 +1,118 @@
+name: sme-management-saas
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: sme_db
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    volumes:
+      - sme_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 128m
+    networks:
+      - sme_default
+
+  redis:
+    image: redis:7-alpine
+    container_name: sme_redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 24mb
+      - --maxmemory-policy
+      - allkeys-lru
+    volumes:
+      - sme_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    mem_limit: 32m
+    networks:
+      - sme_default
+
+  api:
+    build:
+      context: ./backend
+    image: sme-management-saas-api:local
+    container_name: sme_api
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import urllib.request as u; u.urlopen('http://localhost:8000/health')"
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    mem_limit: 256m
+    networks:
+      - sme_default
+
+  worker:
+    build:
+      context: ./backend
+    image: sme-management-saas-api:local
+    container_name: sme_worker
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      SKIP_DB_INIT: "1"
+    command:
+      - celery
+      - -A
+      - celery_worker.celery
+      - worker
+      - --concurrency=1
+      - --loglevel=info
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started
+    mem_limit: 128m
+    networks:
+      - sme_default
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
+    image: sme-management-saas-web:local
+    container_name: sme_web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+    mem_limit: 24m
+    networks:
+      - sme_default
+
+networks:
+  sme_default:
+    driver: bridge
+
+volumes:
+  sme_pg_data:
+  sme_redis_data:
