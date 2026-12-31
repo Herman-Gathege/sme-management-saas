@@ -36,6 +36,18 @@ Confirm workflow and boundaries.
 Identify the files changed and the services to rebuild (`api` and/or `web`).
 If unsure which service, STOP and ask.
 
+### Step 4.5 — Pre-deploy gate
+- `git status --short` → must be empty
+- `git rev-parse HEAD == git rev-parse origin/<branch>`
+- If dirty or behind: STOP. Return to the developer to commit +
+  push first.
+- Record both SHAs in the deployment report.
+
+### Step 4.6 — Post-deploy verification of git/server parity
+- scp'd files match `git show HEAD:<file>` byte-for-byte
+- Keep a list of what was scp'd this deploy — must match
+  `git diff <PREV_SHA> HEAD --name-only`
+
 ### Step 5 — Back up
 - Back up the file(s) to be replaced on the server (`.bak`).
 - Take a DB backup if a migration is involved.

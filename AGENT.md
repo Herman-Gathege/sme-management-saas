@@ -104,6 +104,10 @@ Deployment: the server checkout at /opt/webloom/sme-management-saas is
 NOT a git repository. Deployment is scp-based (copy changed files,
 rebuild the affected container).
 
+Deployments always follow: commit → push → scp. Never scp from a
+dirty working tree. Server files must match git origin at deploy
+time. See DEPLOYMENT_RULES.md §B2.
+
 No git pull / git reset on the server for SME.
 
 Deploy target: docker-compose.server.yml, services api and web.

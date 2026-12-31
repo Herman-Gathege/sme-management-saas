@@ -41,6 +41,26 @@ Deployment steps:
 **Back up** the file(s) being replaced before scp (`cp file file.bak` on server)
 so rollback is possible.
 
+## B2. Pre-deploy gate (mandatory)
+
+Before ANY scp deploy to `/opt/webloom/sme-management-saas`:
+
+1. Working tree MUST be clean:
+   `git status --short` → empty
+2. Local HEAD MUST equal origin/deploy (or the working branch):
+   `git rev-parse HEAD == git rev-parse origin/deploy`
+3. If either check fails:
+   STOP. Commit the change, push to origin, THEN scp.
+4. The scp'd files are always from a committed state — the server
+   is a mirror of git origin at deploy time.
+5. If rollback is needed, revert via git (checkout the prior
+   commit, scp the reverted files), not from server-side `.bak`
+   files alone. `.bak` files are a safety net, not the primary
+   rollback path.
+
+Rationale: git is the source of truth. A dirty-tree deploy leaves
+the server in a state that cannot be reconstructed from history.
+
 ## C. Deployment authorization
 
 - Local code changes do not authorize production deployment.
@@ -98,4 +118,6 @@ Every deployment must end with:
 3. Verification results (ps, logs, db current/heads, curl)
 4. Anything not done / gaps
 5. Rollback status
+6. `git status` output BEFORE deploy (must be empty)
+7. `git rev-parse HEAD` and `origin/deploy` (must match)
 
