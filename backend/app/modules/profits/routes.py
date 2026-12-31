@@ -9,7 +9,7 @@ from app.models.sale import Sale
 from app.models.sale_item import SaleItem
 
 
-profits_bp = Blueprint("profits", __name__, url_prefix="/profits")
+profits_bp = Blueprint("profits", __name__, url_prefix="/api/profits")
 
 
 

@@ -19,7 +19,7 @@ export async function getProfitSummary({
   if (startDate) params.append("start_date", startDate);
   if (endDate) params.append("end_date", endDate);
 
-  const res = await apiFetch(`/profits/summary?${params.toString()}`);
+  const res = await apiFetch(`/api/profits/summary?${params.toString()}`);
 
   if (!res.ok) {
     throw new Error("Failed to fetch profit summary");
@@ -35,7 +35,7 @@ export async function getProfitSummary({
  * =========================
  */
 export async function getProfitWidget() {
-  const res = await apiFetch("/profits/widget");
+  const res = await apiFetch("/api/profits/widget");
 
   if (!res.ok) {
     throw new Error("Failed to fetch profit widget");
