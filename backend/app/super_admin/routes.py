@@ -35,9 +35,30 @@ def create_organization():
     db.session.add(org)
     db.session.commit()
 
+    # Create default branch for the org
+    from app.models.branch import Branch
+    branch = Branch(
+        organization_id=org.id,
+        name=f"{data['name']} - Main Branch",
+        is_active=True
+    )
+    db.session.add(branch)
+    db.session.commit()
+
+    # Create default device for the branch
+    from app.models.device import Device
+    device = Device(
+        branch_id=branch.id,
+        device_serial="POS-1",
+        is_active=True
+    )
+    db.session.add(device)
+    db.session.commit()
+
     # Create owner user
     owner = User(
         organization_id=org.id,
+        branch_id=branch.id,
         full_name=data["owner_name"],
         email=data["owner_email"],
         phone=data.get("owner_phone"),
@@ -51,7 +72,9 @@ def create_organization():
     return jsonify({
         "message": "Organization created",
         "organization_id": org.id,
-        "owner_id": owner.id
+        "owner_id": owner.id,
+        "branch": {"id": branch.id, "name": branch.name},
+        "device": {"id": device.id, "device_serial": device.device_serial}
     }), 201
 
 @super_admin_bp.route("/organizations", methods=["GET"])
