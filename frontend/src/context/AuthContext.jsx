@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { getMe } from "../api/auth";
 import { getTokenMeta, isTokenExpired } from "../utils/jwt";
+import { clearAuthStorage } from "../utils/auth";
 
 const AuthContext = createContext();
 
@@ -14,10 +15,7 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   const clearSession = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("refresh");
-    localStorage.removeItem("role");
-    localStorage.removeItem("org");
+    clearAuthStorage();
     setUser(null);
     setOrganization(null);
     setBranchId(null);
@@ -32,7 +30,6 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const token = localStorage.getItem("token");
 
-    // Stale-token trap: clear invalid/expired tokens before any /me call
     if (!token || isTokenExpired(token)) {
       clearSession();
       setLoading(false);
@@ -40,7 +37,6 @@ export function AuthProvider({ children }) {
     }
 
     const init = async () => {
-      // 1. Populate user from JWT immediately (no /me wait) → instant routing
       const meta = getTokenMeta(token);
       if (meta) {
         setUser({
@@ -52,7 +48,6 @@ export function AuthProvider({ children }) {
         });
       }
 
-      // 2. Enrich from /me (email, full_name, org object)
       try {
         const me = await getMe();
         setUser(me.user);
@@ -61,11 +56,9 @@ export function AuthProvider({ children }) {
         setDeviceId(me.device?.id || me.user?.device_id || null);
       } catch (err) {
         const status = err && err.status;
-        // Real auth failure → clear and go to login
         if (status === 401 || status === 403) {
           clearSession();
         } else {
-          // Network / HTML / 5xx → KEEP the JWT-derived user, do NOT clear storage
           console.warn("getMe failed (non-auth):", err);
         }
       } finally {

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { loginUser } from "../../api/auth";
 import { getTokenMeta } from "../../utils/jwt";
+import { clearAuthStorage } from "../../utils/auth";
 import PublicNavbar from "../../components/PublicNavbar";
 
 export default function Login() {
@@ -21,17 +22,22 @@ export default function Login() {
     try {
       const data = await loginUser({ email, password });
 
+      clearAuthStorage();
       localStorage.setItem("token", data.access_token);
       localStorage.setItem("refresh", data.refresh_token);
 
       const meta = getTokenMeta(data.access_token);
-      if (meta) {
-        localStorage.setItem("role", meta.role || "");
-        localStorage.setItem(
-          "org",
-          meta.organizationId != null ? String(meta.organizationId) : ""
-        );
+      if (!meta) {
+        clearAuthStorage();
+        setError("Invalid token");
+        return;
       }
+
+      localStorage.setItem("role", meta.role || "");
+      localStorage.setItem(
+        "org",
+        meta.organizationId != null ? String(meta.organizationId) : ""
+      );
 
       navigate("/dashboard");
     } catch (err) {
