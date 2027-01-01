@@ -13,7 +13,9 @@ export async function apiFetch(url, options = {}, _retry = false) {
       headers: {
         ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...(options.headers || {}),
-        ...(token && { Authorization: `Bearer ${token}` }),
+        ...(token && !options.headers?.Authorization && {
+          Authorization: `Bearer ${token}`,
+        }),
       },
     });
 

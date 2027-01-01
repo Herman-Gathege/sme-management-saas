@@ -1,6 +1,6 @@
 // src/features/auth/Login.jsx
 import { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { loginUser } from "../../api/auth";
 import { getTokenMeta } from "../../utils/jwt";
 import { clearAuthStorage } from "../../utils/auth";
@@ -8,6 +8,8 @@ import PublicNavbar from "../../components/PublicNavbar";
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const successMessage = location.state?.message || "";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -93,8 +95,19 @@ export default function Login() {
                 required
                 autoComplete="current-password"
               />
+              <div className="text-right text-sm mt-xs">
+                <NavLink to="/forgot-password" className="company-blue">
+                  Forgot password?
+                </NavLink>
+              </div>
             </div>
           </div>
+
+          {successMessage && (
+            <p className="text-success text-center mt-md" role="status">
+              {successMessage}
+            </p>
+          )}
 
           <button type="submit" className="btn btn-primary btn-lg" disabled={submitting}>
             {submitting ? "Signing in…" : "Sign In"}

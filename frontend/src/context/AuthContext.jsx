@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { getMe } from "../api/auth";
 import { getTokenMeta, isTokenExpired } from "../utils/jwt";
 import { clearAuthStorage } from "../utils/auth";
+import { logoutUser } from "../api/auth";
 
 const AuthContext = createContext();
 
@@ -23,6 +24,11 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    const refresh = localStorage.getItem("refresh");
+    if (refresh) {
+      // Best-effort server-side revocation; never block the local logout.
+      logoutUser(refresh).catch(() => {});
+    }
     clearSession();
     window.location.href = "/login";
   };

@@ -3,6 +3,8 @@ import { Routes, Route, Outlet } from "react-router-dom";
 import Home from "../pages/Home";
 import Login from "../features/auth/Login";
 import Register from "../features/auth/Register";
+import ForgotPassword from "../features/auth/ForgotPassword";
+import ResetPassword from "../features/auth/ResetPassword";
 import DashboardDecision from "../features/dashboard/DashboardDecision";
 
 // Owner
@@ -51,6 +53,8 @@ export default function AppRoutes() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
       {/* ============ Role Decision ============ */}
       <Route
