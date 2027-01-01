@@ -1,12 +1,12 @@
 //frontend/src/features/dashboard/layout/Navbar.jsx
 import { useState, useEffect } from "react";
 import { useAuth } from "../../../context/AuthContext";
-import { FiMaximize, FiMinimize, FiChevronDown } from "react-icons/fi";
+import { FiMaximize, FiMinimize, FiChevronDown, FiMenu } from "react-icons/fi";
 import { NavLink } from "react-router-dom";
 import { ownerNavigation, staffNavigation, superAdminNavigation } from "../../../config/navigation";
 
 
-export default function Navbar() {
+export default function Navbar({ setMobileOpen }) {
   const { user, logout } = useAuth();
 
   const [open, setOpen] = useState(false);
@@ -63,6 +63,9 @@ export default function Navbar() {
   return (
     <header className="navbar flex justify-between items-center p-md">
       {/* LEFT */}
+      <button type="button" className="mobile-hamburger" onClick={() => setMobileOpen && setMobileOpen(true)} aria-label="Open menu">
+        <FiMenu size={20} />
+      </button>
       <button
         type="button"
         onClick={toggleFullscreen}
@@ -113,36 +116,19 @@ export default function Navbar() {
 
                 <div className="dropdown-user-info">
                   <div className="dropdown-name">{user.full_name}</div>
-                  <div className="dropdown-role">{user.role}</div>
+                  <div className="dropdown-role">{user.email}</div>
                 </div>
               </div>
 
               <div className="dropdown-divider" />
 
-              {/* NAVIGATION */}
-              {navigation.map((item) =>
-                item.children
-                  ? item.children.map((child) => (
-                      <NavLink
-                        key={child.path}
-                        to={child.path}
-                        className="dropdown-item"
-                        onClick={() => setOpen(false)}
-                      >
-                        {child.label}
-                      </NavLink>
-                    ))
-                  : (
-                    <NavLink
-                      key={item.path}
-                      to={item.path}
-                      className="dropdown-item"
-                      onClick={() => setOpen(false)}
-                    >
-                      {item.label}
-                    </NavLink>
-                  ),
-              )}
+              {/* ACCOUNT ACTIONS */}
+              <NavLink to="/owner/profile" className="dropdown-item" onClick={() => setOpen(false)}>
+                Profile
+              </NavLink>
+              <NavLink to="/owner/settings" className="dropdown-item" onClick={() => setOpen(false)}>
+                Settings
+              </NavLink>
             </div>
 
             <div className="dropdown-footer">

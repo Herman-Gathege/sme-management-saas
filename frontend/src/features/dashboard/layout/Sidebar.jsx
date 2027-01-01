@@ -12,7 +12,7 @@ import {
   FiSettings,
 } from "react-icons/fi";
 
-export default function Sidebar() {
+export default function Sidebar({ mobileOpen=false, setMobileOpen }) {
   const { user, organization } = useAuth();
   const location = useLocation();
 
@@ -97,10 +97,10 @@ export default function Sidebar() {
     `sidebar-link ${isActive ? "active" : ""}`;
 
   return (
+    <>
+    {mobileOpen && <div className="sidebar-backdrop" onClick={() => setMobileOpen && setMobileOpen(false)} />}
     <aside
-      className={`sidebar hidden-mobile ${
-        collapsed ? "sidebar-collapsed" : ""
-      }`}
+      className={`sidebar ${mobileOpen ? "mobile-open" : ""} ${collapsed ? "sidebar-collapsed" : ""}`}
     >
       {/* ================= HEADER ================= */}
       <div className="sidebar-header">
@@ -125,12 +125,12 @@ export default function Sidebar() {
         {/* ================= OWNER ================= */}
         {isOwner && (
           <>
-            <NavLink to="/owner/dashboard" end className={linkClass}>
+            <NavLink to="/owner/dashboard" end className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
               <FiHome />
               {!collapsed && <span>Home</span>}
             </NavLink>
 
-            <NavLink to="/owner/sales" className={linkClass}>
+            <NavLink to="/owner/sales" className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
               <FiBarChart2 />
               {!collapsed && <span>View All Sales</span>}
             </NavLink>
@@ -154,13 +154,13 @@ export default function Sidebar() {
 
             {supplierOpen && !collapsed && (
               <div className="sidebar-submenu">
-                <NavLink to="/owner/suppliers" className={linkClass}>
+                <NavLink to="/owner/suppliers" className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
                   Supplier List
                 </NavLink>
-                <NavLink to="/owner/supplier-purchases" className={linkClass}>
+                <NavLink to="/owner/supplier-purchases" className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
                   Supplier Purchases
                 </NavLink>
-                <NavLink to="/owner/suppliers/creditors" className={linkClass}>
+                <NavLink to="/owner/suppliers/creditors" className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
                   I owe them
                 </NavLink>
               </div>
@@ -183,13 +183,13 @@ export default function Sidebar() {
 
             {stockOpen && !collapsed && (
               <div className="sidebar-submenu">
-                <NavLink to="/owner/stock" end className={linkClass}>
+                <NavLink to="/owner/stock" end className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
                   Stock List
                 </NavLink>
-                <NavLink to="/owner/stock/add" className={linkClass}>
+                <NavLink to="/owner/stock/add" className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
                   Add Stock
                 </NavLink>
-                <NavLink to="/owner/stock/history" className={linkClass}>
+                <NavLink to="/owner/stock/history" className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
                   Stock History
                 </NavLink>
               </div>
@@ -214,29 +214,29 @@ export default function Sidebar() {
 
             {customerOpen && !collapsed && (
               <div className="sidebar-submenu">
-                <NavLink to="/owner/customers/debtors" className={linkClass}>
+                <NavLink to="/owner/customers/debtors" className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
                   They owe me
                 </NavLink>
-                <NavLink to="/owner/customers/add" className={linkClass}>
+                <NavLink to="/owner/customers/add" className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
                   Add Customer
                 </NavLink>
-                <NavLink to="/owner/all/customers" className={linkClass}>
+                <NavLink to="/owner/all/customers" className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
                   Customers List
                 </NavLink>
               </div>
             )}
 
-            <NavLink to="/owner/staff" className={linkClass}>
+            <NavLink to="/owner/staff" className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
               <FiUsers />
               {!collapsed && <span>Manage Staff</span>}
             </NavLink>
 
-            <NavLink to="/owner/reports" className={linkClass}>
+            <NavLink to="/owner/reports" className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
               <FiFileText />
               {!collapsed && <span>Reports</span>}
             </NavLink>
 
-            <NavLink to="/owner/settings" className={linkClass}>
+            <NavLink to="/owner/settings" className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
               <FiSettings />
               {!collapsed && <span>Settings</span>}
             </NavLink>
@@ -246,17 +246,17 @@ export default function Sidebar() {
         {/* ================= STAFF ================= */}
         {isStaff && (
           <>
-            <NavLink to="/staff" end className={linkClass}>
+            <NavLink to="/staff" end className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
               <FiHome />
               {!collapsed && <span>Dashboard</span>}
             </NavLink>
 
-            <NavLink to="/staff/profile" className={linkClass}>
+            <NavLink to="/staff/profile" className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
               <FiUsers />
               {!collapsed && <span>My Profile</span>}
             </NavLink>
 
-            <NavLink to="/staff/password" className={linkClass}>
+            <NavLink to="/staff/password" className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
               <FiFileText />
               {!collapsed && <span>Change Password</span>}
             </NavLink>
@@ -266,17 +266,17 @@ export default function Sidebar() {
         {/* ================= SUPER ADMIN ================= */}
         {isSuperAdmin && (
           <>
-            <NavLink to="/super-admin/dashboard" end className={linkClass}>
+            <NavLink to="/super-admin/dashboard" end className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
               <FiHome />
               {!collapsed && <span>Dashboard</span>}
             </NavLink>
 
-            <NavLink to="/super-admin/organizations" className={linkClass}>
+            <NavLink to="/super-admin/organizations" className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
               <FiUsers />
               {!collapsed && <span>Organizations</span>}
             </NavLink>
 
-            <NavLink to="/super-admin/reports" className={linkClass}>
+            <NavLink to="/super-admin/reports" className={linkClass} onClick={() => setMobileOpen && setMobileOpen(false)}>
               <FiFileText />
               {!collapsed && <span>System Reports</span>}
             </NavLink>
@@ -284,5 +284,6 @@ export default function Sidebar() {
         )}
       </nav>
     </aside>
+    </>
   );
 }

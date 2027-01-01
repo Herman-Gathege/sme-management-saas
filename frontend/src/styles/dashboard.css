@@ -303,15 +303,37 @@
 }
 
 
-/* Hide sidebar on smaller screens */
+/* Mobile sidebar drawer */
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 40;
+}
+
+.mobile-hamburger {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .sidebar {
-    display: none;
+    position: fixed;
+    top: 0;
+    left: -280px;
+    height: 100vh;
+    z-index: 50;
+    transition: left 0.2s ease;
+    display: flex;
   }
-
-  /* Optional: if you want to show a mobile toggle button */
-  .mobile-sidebar-toggle {
-    display: block; /* You can style a hamburger button */
+  .sidebar.mobile-open {
+    left: 0;
+  }
+  .mobile-hamburger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 
