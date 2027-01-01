@@ -72,6 +72,7 @@ class Sale(db.Model):
 
     branch = db.relationship("Branch")
     device = db.relationship("Device")
+    organization = db.relationship("Organization")
 
     kra_status = db.Column(
         db.String(20),
