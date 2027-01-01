@@ -7,6 +7,7 @@ from werkzeug.security import generate_password_hash
 from flask_jwt_extended import get_jwt, jwt_required
 import secrets
 from flask_cors import cross_origin
+from ...utils.password_policy import validate_password
 
 
 staff_bp = Blueprint("staff", __name__, url_prefix="/api/staff")
@@ -225,11 +226,18 @@ def update_password(id):
     new_password = data.get("new_password")
     if not new_password:
         return jsonify({"error": "Missing new_password"}), 400
-    if len(new_password) < 8:
-        return jsonify({"error": "Password must be at least 8 characters"}), 400
+    ok, message = validate_password(new_password, email=staff.email)
+    if not ok:
+        return jsonify({"error": message}), 400
 
     staff = User.query.get(id)
     staff.password_hash = generate_password_hash(new_password)
+    # Invalidate existing sessions and any outstanding reset/lock state.
+    staff.refresh_token = None
+    staff.reset_token = None
+    staff.reset_token_expiry = None
+    staff.failed_login_count = 0
+    staff.locked_until = None
     db.session.commit()
 
     return jsonify({"message": "Password updated successfully"})
@@ -249,9 +257,15 @@ def reset_staff_password(id):
     if not staff:
         return jsonify({"error": "Staff not found"}), 404
 
-    # Generate temporary password
-    temp_password = secrets.token_urlsafe(8)
+    # Generate a temporary password that passes the password policy.
+    temp_password = "Azani!" + secrets.token_urlsafe(8)
     staff.password_hash = generate_password_hash(temp_password)
+    # Invalidate existing sessions on password reset.
+    staff.refresh_token = None
+    staff.reset_token = None
+    staff.reset_token_expiry = None
+    staff.failed_login_count = 0
+    staff.locked_until = None
 
     try:
         db.session.commit()
