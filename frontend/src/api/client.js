@@ -4,8 +4,38 @@ import { clearAuthStorage } from "../utils/auth";
 
 const API_BASE = import.meta.env.VITE_API_URL;
 
-export async function apiFetch(url, options = {}, _retry = false) {
-  let access = localStorage.getItem("token");
+let refreshInFlight = null;
+
+const doRefresh = () => {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    try {
+      const rt = localStorage.getItem("refresh");
+      if (!rt) throw Object.assign(new Error("No refresh token"), { status: 401, auth: true });
+      const res = await fetch(`${API_BASE}/auth/refresh`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${rt}`,
+          "Content-Type": "application/json"
+        },
+        body: "{}"
+      });
+      if (!res.ok) throw Object.assign(new Error(`refresh ${res.status}`),
+        { status: res.status, auth: true });
+      const data = await res.json();
+      localStorage.setItem("token", data.access_token);
+      if (data.refresh_token) localStorage.setItem("refresh", data.refresh_token);
+      return data.access_token;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
+};
+
+export async function apiFetch(input, options = {}, _retry = false) {
+  const url = typeof input === "string" ? input : (input?.url || "");
+  const isAuthUrl = /\/auth\/(login|refresh|forgot-password|reset-password)/.test(url);
 
   const makeRequest = (token) =>
     fetch(`${API_BASE}${url}`, {
@@ -19,7 +49,7 @@ export async function apiFetch(url, options = {}, _retry = false) {
       },
     });
 
-  let res = await makeRequest(access);
+  let res = await makeRequest(localStorage.getItem("token"));
 
   // JSON guard: never try to parse HTML (e.g. SPA fallback) as JSON.
   const ct = res.headers.get("content-type") || "";
@@ -31,10 +61,13 @@ export async function apiFetch(url, options = {}, _retry = false) {
     );
   }
 
-  if ((res.status === 401 || res.status === 403) && !_retry) {
-    const refresh = localStorage.getItem("refresh");
+  if (res.status === 401 && !_retry) {
+    if (isAuthUrl) {
+      throw Object.assign(new Error(`auth endpoint, no refresh: ${url}`),
+        { status: res.status });
+    }
 
-    if (!refresh) {
+    if (!localStorage.getItem("refresh")) {
       clearAuthStorage();
       throw Object.assign(new Error("No refresh token"), {
         status: 401,
@@ -42,23 +75,12 @@ export async function apiFetch(url, options = {}, _retry = false) {
       });
     }
 
-    const refreshRes = await fetch(`${API_BASE}/auth/refresh`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${refresh}`,
-      },
-    });
-
-    if (!refreshRes.ok) {
+    try {
+      await doRefresh();
+    } catch (err) {
       clearAuthStorage();
-      throw Object.assign(new Error("Refresh failed"), {
-        status: refreshRes.status || 401,
-        auth: true,
-      });
+      throw err;
     }
-
-    const data = await refreshRes.json();
-    localStorage.setItem("token", data.access_token);
 
     // retry once ONLY with the new access token
     return apiFetch(url, options, true);

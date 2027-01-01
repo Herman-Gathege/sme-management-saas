@@ -152,8 +152,13 @@ def refresh():
         }
     )
 
+    new_refresh_token = create_refresh_token(identity=str(user.id))
+    user.refresh_token = new_refresh_token
+    db.session.commit()
+
     return jsonify({
-        "access_token": access_token
+        "access_token": access_token,
+        "refresh_token": new_refresh_token
     })
 
 

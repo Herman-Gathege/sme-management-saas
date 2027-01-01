@@ -97,6 +97,28 @@ and auto-refreshes on 401 with a single retry.
 
 Routing: super_admin → /super-admin/dashboard; owner → /owner/dashboard.
 
+## 5b. Auth flow — do not break
+
+Login sequence (mandatory):
+  1. Login.jsx POSTs /auth/login → access_token + refresh_token
+  2. Writes token/refresh/role/org to localStorage
+  3. **MUST call await refreshAuth() from useAuth() before navigate()**
+     — sets user from JWT synchronously + fires /auth/me in background.
+     Without this, ProtectedRoute redirects back to /login because
+     AuthContext's mount useEffect only runs once.
+  4. navigate("/dashboard") — user is non-null → dashboard renders
+
+Client (frontend/src/api/client.js):
+  - apiFetch retries on 401 ONLY (never 403)
+  - Single-flight guard — concurrent 401s share one /auth/refresh
+  - Does NOT refresh on /auth/login or /auth/refresh URLs
+  - Refresh rotates the refresh token — client saves new
+    refresh_token from response
+
+Logout:
+  - Best-effort POST /auth/logout before clearing localStorage
+  - Server clears user.refresh_token → old refresh invalid on next use
+
 6. Branching and Deployment Workflow
 Working branch: day-to-day work on main (or feature branch).
 
