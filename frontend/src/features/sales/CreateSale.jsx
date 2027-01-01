@@ -647,7 +647,7 @@ export default function CreateSale() {
             </p>
 
             {(() => {
-              const grossTotal = receiptData.total_amount;
+              const grossTotal = Number(receiptData.total_amount) || 0;
               const vatAmount = grossTotal * (VAT_RATE / (1 + VAT_RATE));
               const netAmount = grossTotal - vatAmount;
 
@@ -672,9 +672,9 @@ export default function CreateSale() {
                   style={{ display: "flex", justifyContent: "space-between" }}
                 >
                   <span>
-                    {item.quantity} × {item.price.toFixed(2)}
+                    {item.quantity} × {Number(item.price).toFixed(2)}
                   </span>
-                  <span>{item.line_total.toFixed(2)}</span>
+                  <span>{Number(item.line_total).toFixed(2)}</span>
                 </div>
 
                 {/* {item.discount_amount > 0 && (
@@ -700,9 +700,9 @@ export default function CreateSale() {
             {receiptData.payment_method === "Cash" && (
               <>
                 <p>
-                  Cash Received: KES {receiptData.cash_received?.toFixed(2)}
+                  Cash Received: KES {receiptData.cash_received != null ? Number(receiptData.cash_received).toFixed(2) : ""}
                 </p>
-                <p>Change: KES {receiptData.balance?.toFixed(2)}</p>
+                <p>Change: KES {receiptData.balance != null ? Number(receiptData.balance).toFixed(2) : ""}</p>
               </>
             )}
 
