@@ -7,6 +7,7 @@ import { apiFetch } from "../../api/client";
 import CreateCustomer from "../customers/CreateCustomer";
 import CustomerSelector from "./CustomerSelector";
 import PaymentSelector from "./PaymentSelector";
+import { formatPaymentMethod, normalizePaymentMethod } from "./paymentMethod";
 import { QRCodeCanvas } from "qrcode.react";
 
 export default function CreateSale() {
@@ -30,21 +31,19 @@ export default function CreateSale() {
   const [cashError, setCashError] = useState("");
   const [receiptData, setReceiptData] = useState(null);
 
-  useEffect(() => {
-    if (receiptData) {
-      printReceipt();
-    }
-  }, [receiptData]);
-
   // const API_BASE = import.meta.env.VITE_API_URL;
-  const PAYMENT_METHODS = ["Cash", "M-Pesa", "Credit"];
+  const PAYMENT_METHODS = [
+    { value: "cash", label: "Cash" },
+    { value: "mpesa", label: "M-Pesa" },
+    { value: "credit", label: "Credit" },
+  ];
   const VAT_RATE = 0.16; // 16% Kenya VAT
 
   const isConfirmDisabled =
     loading ||
     selectedItems.length === 0 ||
     !paymentMethod ||
-    (paymentMethod === "Credit" && !selectedCustomer);
+    (paymentMethod === "credit" && !selectedCustomer);
 
   /* =======================
      DATA FETCHING
@@ -64,7 +63,7 @@ export default function CreateSale() {
   }, []);
 
   useEffect(() => {
-    if (paymentMethod === "Credit") {
+    if (paymentMethod === "credit") {
       fetchCustomers();
       setSelectedCustomer("");
     }
@@ -165,7 +164,7 @@ export default function CreateSale() {
       return;
     }
 
-    if (paymentMethod === "Credit" && !selectedCustomer) {
+    if (paymentMethod === "credit" && !selectedCustomer) {
       setPaymentError("Please select a customer for credit sales.");
       return;
     }
@@ -193,7 +192,7 @@ export default function CreateSale() {
           price: i.selling_price,
         })),
         payment_method: paymentMethod,
-        ...(paymentMethod === "Credit" && {
+        ...(paymentMethod === "credit" && {
           customer_id: selectedCustomer,
         }),
       };
@@ -229,13 +228,15 @@ export default function CreateSale() {
       setReceiptData({
         ...receipt, // backend compliance data
 
+        payment_method: normalizePaymentMethod(receipt.payment_method),
+
         receipt_number: receiptNumber,
 
         // frontend-only values
-        cash_received: paymentMethod === "Cash" ? Number(cashReceived) : null,
+        cash_received: paymentMethod === "cash" ? Number(cashReceived) : null,
 
         balance:
-          paymentMethod === "Cash"
+          paymentMethod === "cash"
             ? Number(cashReceived) - Number(receipt.total_amount)
             : null,
       });
@@ -260,48 +261,17 @@ export default function CreateSale() {
   const balance = Number(cashReceived || 0) - Number(totalAmount || 0);
 
   const printReceipt = () => {
-    // const printContents = document.getElementById("receipt-print").innerHTML;
-    const receiptElement = document.getElementById("receipt-print");
-    if (!receiptElement) return;
+    window.print();
+  };
 
-    const printContents = receiptElement.innerHTML;
-
-    const win = window.open("", "", "width=400,height=600");
-
-    win.document.write(`
-      <html>
-        <head>
-          <title>Receipt</title>
-          <style>
-            body {
-              font-family: monospace;
-              width: 80mm;
-              margin: 0;
-              padding: 10px;
-              font-size: 12px;
-            }
-
-            hr {
-              border: none;
-              border-top: 1px dashed #000;
-            }
-
-            canvas {
-              display: block;
-              margin: 10px auto;
-            }
-          </style>
-        </head>
-        <body>
-          ${printContents}
-        </body>
-      </html>
-    `);
-
-    win.document.close();
-    win.focus();
-    win.print();
-    win.close();
+  const newSale = () => {
+    setReceiptData(null);
+    setSelectedItems([]);
+    setSelectedCustomer("");
+    setCashReceived("");
+    setPaymentMethod("");
+    setMessage("");
+    setShowCashModal(false);
   };
 
   /* =======================
@@ -323,7 +293,7 @@ export default function CreateSale() {
 
         {paymentError && <p className="payment-error">{paymentError}</p>}
 
-        {paymentMethod === "Credit" && (
+        {paymentMethod === "credit" && (
           <CustomerSelector
             customers={customers}
             selectedCustomer={selectedCustomer}
@@ -344,7 +314,7 @@ export default function CreateSale() {
           disabled={isConfirmDisabled}
           className="btn primary-btn"
           onClick={() => {
-            if (paymentMethod === "Cash") {
+            if (paymentMethod === "cash") {
               setShowCashModal(true);
             } else {
               handleSubmit();
@@ -628,8 +598,66 @@ export default function CreateSale() {
       )}
 
       {receiptData && (
-        <div id="receipt-print" style={{ display: "none" }}>
-          <div className="receipt-inner">
+        <div className="receipt-overlay">
+          <style>{`
+            .receipt-overlay {
+              position: fixed;
+              inset: 0;
+              background: rgba(0, 0, 0, 0.55);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              z-index: 1000;
+            }
+            .receipt-toolbar {
+              position: fixed;
+              top: 16px;
+              right: 16px;
+              display: flex;
+              gap: 8px;
+              z-index: 1001;
+            }
+            .receipt-sheet {
+              background: #fff;
+              color: #000;
+              width: 340px;
+              max-height: 90vh;
+              overflow-y: auto;
+              padding: 20px;
+              font-family: monospace;
+              font-size: 12px;
+            }
+            @media print {
+              body * { visibility: hidden; }
+              #receipt-print, #receipt-print * { visibility: visible; }
+              #receipt-print {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                padding: 0;
+              }
+              .receipt-toolbar { display: none !important; }
+            }
+          `}</style>
+          <div className="receipt-toolbar">
+            <button
+              type="button"
+              className="btn primary-btn"
+              onClick={printReceipt}
+            >
+              Print / Save as PDF
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={newSale}
+            >
+              New Sale
+            </button>
+          </div>
+          <div id="receipt-print" className="receipt-sheet">
+            <div className="receipt-inner">
             <h3 style={{ textAlign: "center", margin: 0 }}>
               {organization?.name || "Azani SmartDuka"}
             </h3>
@@ -695,9 +723,9 @@ export default function CreateSale() {
             <p>
               <strong>Payment Details</strong>
             </p>
-            <p>Method: {receiptData.payment_method}</p>
+            <p>Method: {formatPaymentMethod(receiptData.payment_method)}</p>
 
-            {receiptData.payment_method === "Cash" && (
+            {receiptData.payment_method === "cash" && (
               <>
                 <p>
                   Cash Received: KES {receiptData.cash_received != null ? Number(receiptData.cash_received).toFixed(2) : ""}
@@ -706,15 +734,15 @@ export default function CreateSale() {
               </>
             )}
 
-            {receiptData.payment_method === "Credit" && (
+            {receiptData.payment_method === "credit" && (
               <p>Status: CREDIT SALE</p>
             )}
 
-            {receiptData.payment_method === "M-Pesa" && (
+            {receiptData.payment_method === "mpesa" && (
               <p>Status: MPESA PAID</p>
             )}
 
-            {receiptData.customer && <p>Customer: {receiptData.customer}</p>}
+            <p>Customer: {receiptData.customer || "Walk-in"}</p>
 
             <p>Served By: {receiptData.staff}</p>
             <p>Sale ID: #{receiptData.sale_id}</p>
@@ -750,6 +778,7 @@ export default function CreateSale() {
             <p style={{ textAlign: "center", fontSize: "11px" }}>
               Powered by Azani smartDuka
             </p>
+            </div>
           </div>
         </div>
       )}

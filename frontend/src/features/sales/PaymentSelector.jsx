@@ -6,21 +6,27 @@ export default function PaymentSelector({
   clearError,
   methods,
 }) {
+  const getValue = (m) => (m && typeof m === "object" ? m.value : m);
+  const getLabel = (m) => (m && typeof m === "object" ? m.label : m);
+
   return (
     <div className="payment-buttons">
-      {methods.map((m) => (
-        <button
-          key={m}
-          type="button"
-          className={value === m ? "active " : ""}
-          onClick={() => {
-            onChange(m);
-            clearError?.();
-          }}
-        >
-          {m}
-        </button>
-      ))}
+      {methods.map((m) => {
+        const val = getValue(m);
+        return (
+          <button
+            key={val}
+            type="button"
+            className={value === val ? "active " : ""}
+            onClick={() => {
+              onChange(val);
+              clearError?.();
+            }}
+          >
+            {getLabel(m)}
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -101,7 +101,8 @@ def create_sale():
     # -----------------------
     # Payment Validation
     # -----------------------
-    payment_method = data.get("payment_method", "").lower()
+    payment_method = (data.get("payment_method") or "").strip().lower()
+    payment_method = payment_method.replace("-", "").replace("_", "").replace(" ", "")
     if payment_method not in ["cash", "mpesa", "credit"]:
         return jsonify({"error": "Invalid payment method"}), 400
 

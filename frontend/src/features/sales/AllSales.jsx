@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { FiChevronDown, FiChevronUp } from "react-icons/fi";
 import { listOwnerSales } from "../../api/sales";
+import { formatPaymentMethod } from "./paymentMethod";
 
 export default function AllSales() {
   const [sales, setSales] = useState([]);
@@ -177,7 +178,7 @@ export default function AllSales() {
                     // ===== Main row =====
                     <tr key={sale.sale_id}>
                       <td>{indexOfFirstSale + index + 1}</td>
-                      <td>{sale.payment_method || "—"}</td>
+                      <td>{formatPaymentMethod(sale.payment_method)}</td>
                       <td>{sale.staff || "—"}</td>
                       <td>KES {sale.total_amount.toFixed(2)}</td>
                       <td>{new Date(sale.created_at).toLocaleString()}</td>
@@ -247,8 +248,8 @@ export default function AllSales() {
                 <div className="text-sm compan">Staff: {sale.staff}</div>
 
                 <div className="text-sm compan">
-                  Method: {sale.payment_method}
-                </div>
+Method: {formatPaymentMethod(sale.payment_method)}
+                  </div>
 
                 <div className="text-xs text-muted">
                   {new Date(sale.created_at).toLocaleString()}
@@ -290,7 +291,7 @@ export default function AllSales() {
                   {/* Sale Info */}
                   <div className="text-sm">Staff: {sale.staff || "—"}</div>
                   <div className="text-sm">
-                    Method: {sale.payment_method || "—"}
+                    Method: {formatPaymentMethod(sale.payment_method)}
                   </div>
                   <div className="text-xs text-muted">
                     {new Date(sale.created_at).toLocaleString()}
