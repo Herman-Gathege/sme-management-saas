@@ -31,8 +31,12 @@ class ReceiptGenerator:
 
             # 🔥 COMPLIANCE SECTION
             "kra_status": sale.kra_status,
-            "kra_pin": sale.organization.kra_pin if sale.organization else None,
-            "branch_code": sale.branch.code if sale.branch else None,
+            "kra_pin": (
+                sale.organization.kra_profile.kra_pin
+                if sale.organization and sale.organization.kra_profile
+                else None
+            ),
+            "branch_code": sale.branch.kra_branch_code if sale.branch else None,
             "control_number": sale.kra_control_number,
             "icn": sale.kra_icn,
             "eat_timestamp": sale.kra_eat_timestamp,
