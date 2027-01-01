@@ -310,7 +310,6 @@ def get_sales_for_owner():
             "control_number": sale.kra_control_number,
         })
 
-        print("Request JSON:", request.json)
     return jsonify(result), 200
     
 
