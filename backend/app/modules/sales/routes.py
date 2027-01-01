@@ -76,7 +76,15 @@ def create_sale():
     # -----------------------
     device_id = data.get("device_id")
     if not device_id:
-        return jsonify({"error": "Device is required"}), 400
+        first_device = (
+            Device.query
+            .filter_by(branch_id=branch_id)
+            .order_by(Device.id)
+            .first()
+        )
+        if not first_device:
+            return jsonify({"error": "No device configured for this branch"}), 400
+        device_id = first_device.id
 
     device = (
         Device.query

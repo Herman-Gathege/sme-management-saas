@@ -12,6 +12,7 @@ from flask_jwt_extended import (
 from ..extensions import db
 from ..models.organization import Organization
 from ..models.user import User
+from ..models.device import Device
 from ..utils.password_policy import validate_password
 from datetime import datetime, timedelta
 import secrets
@@ -277,13 +278,24 @@ def me():
     if not user or not user.is_active:
         return jsonify({"error": "Invalid token"}), 401
 
+    default_device_id = None
+    if user.branch_id:
+        first_device = (
+            Device.query
+            .filter_by(branch_id=user.branch_id)
+            .order_by(Device.id)
+            .first()
+        )
+        default_device_id = first_device.id if first_device else None
+
     response = {
         "user": {
             "id": user.id,
             "full_name": user.full_name,
             "email": user.email,
             "role": user.role,
-            "branch_id": user.branch_id
+            "branch_id": user.branch_id,
+            "device_id": default_device_id
         }
     }
 
