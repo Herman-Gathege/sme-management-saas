@@ -184,7 +184,8 @@ export default function CreateSale() {
 
       const payload = {
         branch_id: user?.branch_id,
-        device_id: 1, // temporary until devices wired properly
+        // device_id omitted — backend defaults to branch's first device
+        ...(user?.device_id && { device_id: user.device_id }),
         items: selectedItems.map((i) => ({
           stock_id: i.stock_id,
           quantity: i.quantity,
@@ -334,6 +335,8 @@ export default function CreateSale() {
           <span>{selectedItems.length} items</span>
           <strong>KES {total.toFixed(2)}</strong>
         </div>
+
+        {message && <p className="error-text">{message}</p>}
 
         <button
           type="button"

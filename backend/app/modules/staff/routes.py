@@ -33,6 +33,21 @@ def create_staff():
             return jsonify({"error": "Staff with this email exists but is inactive. Reactivate instead."}), 400
         return jsonify({"error": "Staff with this email already exists"}), 400
 
+    from ...models.branch import Branch
+
+    branch_id = data.get("branch_id")
+    if not branch_id:
+        default_branch = (
+            Branch.query
+            .filter_by(organization_id=org_id)
+            .order_by(Branch.id)
+            .first()
+        )
+        branch_id = default_branch.id if default_branch else None
+
+    if not branch_id:
+        return jsonify({"error": "Organization has no branch configured"}), 400
+
     # Generate temporary password
     temp_password = secrets.token_urlsafe(8)
     hashed_password = generate_password_hash(temp_password)
@@ -44,6 +59,7 @@ def create_staff():
         role="staff",
         is_active=True,
         organization_id=org_id,
+        branch_id=branch_id,
         password_hash=hashed_password
     )
 
