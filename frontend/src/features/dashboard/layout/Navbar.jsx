@@ -76,8 +76,8 @@ export default function Navbar({ setMobileOpen }) {
       </button>
 
       {/* CENTER */}
-      <div className="flex flex-col items-center text-sm">
-        <span className="text-muted">{formattedDate}</span>
+      <div className="navbar-date flex flex-col items-center text-sm">
+        <span className="text-muted" style={{whiteSpace:"nowrap"}}>{formattedDate}</span>
         <span className="text-bold">{formattedTime}</span>
       </div>
 

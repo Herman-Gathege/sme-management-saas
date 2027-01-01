@@ -334,7 +334,16 @@
     justify-content: center;
     min-width: 44px;
     min-height: 44px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 8px 4px;
+    color: inherit;
+    cursor: pointer;
+    outline: none;
   }
+  .mobile-hamburger:hover { background: rgba(0,0,0,0.05); }
+  .mobile-hamburger:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 }
 
 
@@ -442,3 +451,8 @@
   padding: 10px;
   background: #fafafa;
 }
+
+
+.navbar { flex-wrap: nowrap; }
+.navbar-date { white-space: nowrap; flex-shrink: 0; }
+@media (max-width: 640px) { .navbar-date { display: none; } }
