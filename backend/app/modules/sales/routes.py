@@ -106,6 +106,13 @@ def create_sale():
     if payment_method not in ["cash", "mpesa", "credit"]:
         return jsonify({"error": "Invalid payment method"}), 400
 
+    payment_reference = (data.get("payment_reference") or "").strip() or None
+    if payment_method == "mpesa":
+        if not payment_reference:
+            return jsonify({"error": "M-Pesa transaction code is required"}), 400
+        if not (4 <= len(payment_reference) <= 100):
+            return jsonify({"error": "M-Pesa transaction code must be 4–100 characters"}), 400
+
     customer = None
     if payment_method == "credit":
         customer_id = data.get("customer_id")
@@ -186,6 +193,7 @@ def create_sale():
             user_id=user.id,
             customer_id=customer.id if customer else None,
             payment_method=payment_method,
+            payment_reference=payment_reference,
             total_amount=total_amount,
             items=sale_items,
             kra_status="PENDING"
@@ -247,6 +255,7 @@ def create_sale():
             "customer": customer.full_name if customer else None,
             "total_amount": float(sale.total_amount),
             "payment_method": sale.payment_method,
+            "payment_reference": sale.payment_reference,
             "kra_status": sale.kra_status,
             "created_at": created_at,
             "low_stock_items": low_stock_items

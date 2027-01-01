@@ -14,6 +14,7 @@ class ReceiptGenerator:
             "created_at": sale.created_at.isoformat(),
             "total_amount": sale.total_amount,
             "payment_method": sale.payment_method,
+            "payment_reference": sale.payment_reference,
 
             "staff": sale.user.full_name if sale.user else None,
             "customer": sale.customer.full_name if sale.customer else None,

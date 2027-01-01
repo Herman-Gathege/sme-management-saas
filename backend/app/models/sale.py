@@ -31,6 +31,8 @@ class Sale(db.Model):
         nullable=False
     )
 
+    payment_reference = db.Column(db.String(100), nullable=True)
+
     total_amount = db.Column(
         db.Numeric(10, 2),
         nullable=False,

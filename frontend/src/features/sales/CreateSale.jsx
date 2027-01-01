@@ -28,6 +28,9 @@ export default function CreateSale() {
   const [discountPriceInput, setDiscountPriceInput] = useState("");
   const [showCashModal, setShowCashModal] = useState(false);
   const [cashReceived, setCashReceived] = useState("");
+  const [mpesaCode, setMpesaCode] = useState("");
+  const [showMpesaModal, setShowMpesaModal] = useState(false);
+  const [mpesaError, setMpesaError] = useState("");
   const [cashError, setCashError] = useState("");
   const [receiptData, setReceiptData] = useState(null);
 
@@ -151,8 +154,9 @@ export default function CreateSale() {
 
   // const handleSubmit = async (e) => {
   //   e.preventDefault();
-  const handleSubmit = async (e) => {
-    if (e) e.preventDefault();
+  const handleSubmit = async (opts = {}) => {
+    if (opts && typeof opts.preventDefault === "function") opts.preventDefault();
+    const overrideRef = opts.reference ?? null;
 
     setPaymentError("");
     setMessage("");
@@ -192,6 +196,10 @@ export default function CreateSale() {
           price: i.selling_price,
         })),
         payment_method: paymentMethod,
+        payment_reference:
+          paymentMethod === "mpesa"
+            ? ((overrideRef ?? mpesaCode.replace(/\s+/g, "")).trim() || null)
+            : null,
         ...(paymentMethod === "credit" && {
           customer_id: selectedCustomer,
         }),
@@ -229,6 +237,7 @@ export default function CreateSale() {
         ...receipt, // backend compliance data
 
         payment_method: normalizePaymentMethod(receipt.payment_method),
+        payment_reference: receipt.payment_reference || null,
 
         receipt_number: receiptNumber,
 
@@ -248,6 +257,9 @@ export default function CreateSale() {
       setSelectedItems([]);
       setSelectedCustomer("");
       setCashReceived("");
+      setMpesaCode("");
+      setShowMpesaModal(false);
+      setMpesaError("");
 
       setMessage(`Sale completed — Total KES ${data.total_amount}`);
     } catch (err) {
@@ -316,6 +328,9 @@ export default function CreateSale() {
           onClick={() => {
             if (paymentMethod === "cash") {
               setShowCashModal(true);
+            } else if (paymentMethod === "mpesa") {
+              setMpesaError("");
+              setShowMpesaModal(true);
             } else {
               handleSubmit();
             }
@@ -326,7 +341,18 @@ export default function CreateSale() {
       </aside>
 
       {/* RIGHT: CART */}
-      <form className="cart-panel" onSubmit={handleSubmit}>
+      <form
+            className="cart-panel"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (paymentMethod === "mpesa") {
+                setMpesaError("");
+                setShowMpesaModal(true);
+              } else {
+                handleSubmit();
+              }
+            }}
+          >
         <div className="search-bar">
           <input
             autoFocus
@@ -597,6 +623,72 @@ export default function CreateSale() {
         </div>
       )}
 
+      {showMpesaModal && (
+        <div className="modal-backdrop">
+          <div className="modal">
+            <h3 className="text-lg text-bold mb-md">Confirm M-Pesa Payment</h3>
+
+            <p className="text-md mb-md">
+              Total: <strong>KES {totalAmount.toFixed(2)}</strong>
+            </p>
+
+            <p className="text-md mb-md">
+              Enter the M-Pesa transaction code from the customer's SMS:
+            </p>
+
+            <input
+              className="input mb-md"
+              type="text"
+              placeholder="e.g. SLK7H8N2P4"
+              value={mpesaCode}
+              onChange={(e) => {
+                setMpesaCode(e.target.value.toUpperCase().replace(/\s+/g, ""));
+                setMpesaError("");
+              }}
+              maxLength={20}
+              autoFocus
+            />
+
+            <p className="text-xs text-muted mb-md">
+              M-Pesa codes are typically 10 characters, e.g. SLK7H8N2P4
+            </p>
+
+            {mpesaError && <p className="text-error">{mpesaError}</p>}
+
+            <div className="flex gap-sm mt-sm">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setShowMpesaModal(false);
+                  setMpesaCode("");
+                  setMpesaError("");
+                }}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={mpesaCode.trim().length < 4}
+                onClick={() => {
+                  const code = mpesaCode.replace(/\s+/g, "");
+                  if (code.length < 4) {
+                    setMpesaError("Enter a valid M-Pesa transaction code.");
+                    return;
+                  }
+                  setShowMpesaModal(false);
+                  handleSubmit({ reference: code });
+                }}
+              >
+                Confirm Sale
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {receiptData && (
         <div className="receipt-overlay">
           <style>{`
@@ -739,7 +831,12 @@ export default function CreateSale() {
             )}
 
             {receiptData.payment_method === "mpesa" && (
-              <p>Status: MPESA PAID</p>
+              <p>
+                Status: MPESA PAID
+                {receiptData.payment_reference
+                  ? ` — Ref: ${receiptData.payment_reference}`
+                  : ""}
+              </p>
             )}
 
             <p>Customer: {receiptData.customer || "Walk-in"}</p>
