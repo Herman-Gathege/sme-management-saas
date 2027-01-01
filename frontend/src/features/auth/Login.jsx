@@ -2,12 +2,14 @@
 import { useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { loginUser } from "../../api/auth";
+import { useAuth } from "../../context/AuthContext";
 import { getTokenMeta } from "../../utils/jwt";
 import { clearAuthStorage } from "../../utils/auth";
 import PublicNavbar from "../../components/PublicNavbar";
 
 export default function Login() {
   const navigate = useNavigate();
+  const { refreshAuth } = useAuth();
   const location = useLocation();
   const successMessage = location.state?.message || "";
   const [email, setEmail] = useState("");
@@ -41,6 +43,7 @@ export default function Login() {
         meta.organizationId != null ? String(meta.organizationId) : ""
       );
 
+      await refreshAuth();
       navigate("/dashboard");
     } catch (err) {
       setError("Invalid email or password");

@@ -1,6 +1,12 @@
 //frontend/src/context/AuthContext.jsx
 
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import { getMe } from "../api/auth";
 import { getTokenMeta, isTokenExpired } from "../utils/jwt";
 import { clearAuthStorage } from "../utils/auth";
@@ -32,6 +38,38 @@ export function AuthProvider({ children }) {
     clearSession();
     window.location.href = "/login";
   };
+
+  const refreshAuth = useCallback(async () => {
+    const token = localStorage.getItem("token");
+    if (!token || isTokenExpired(token)) {
+      clearSession();
+      return null;
+    }
+    const meta = getTokenMeta(token);
+    if (meta) {
+      setUser((prev) => prev || {
+        role: meta.role,
+        organization_id: meta.organizationId,
+        id: meta.userId,
+        email: null,
+        full_name: null,
+      });
+    }
+    try {
+      const me = await getMe();
+      setUser(me.user);
+      setOrganization(me.organization);
+      setBranchId(me.user?.branch_id || null);
+      setDeviceId(me.device?.id || me.user?.device_id || null);
+      return me.user;
+    } catch (err) {
+      if (err && (err.status === 401 || err.status === 403)) {
+        clearSession();
+        return null;
+      }
+      return null; // transient — keep JWT-derived user
+    }
+  }, []);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -84,6 +122,7 @@ export function AuthProvider({ children }) {
         deviceId,
         loading,
         logout,
+        refreshAuth,
       }}
     >
       {children}
