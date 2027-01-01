@@ -232,8 +232,8 @@ def update_password(id):
 
     staff = User.query.get(id)
     staff.password_hash = generate_password_hash(new_password)
-    # Invalidate existing sessions and any outstanding reset/lock state.
-    staff.refresh_token = None
+    # Empty string = revoked session; NULL = legacy token (backfill on refresh).
+    staff.refresh_token = ""
     staff.reset_token = None
     staff.reset_token_expiry = None
     staff.failed_login_count = 0
@@ -260,8 +260,8 @@ def reset_staff_password(id):
     # Generate a temporary password that passes the password policy.
     temp_password = "Azani!" + secrets.token_urlsafe(8)
     staff.password_hash = generate_password_hash(temp_password)
-    # Invalidate existing sessions on password reset.
-    staff.refresh_token = None
+    # Invalidate existing sessions on password reset (empty = revoked).
+    staff.refresh_token = ""
     staff.reset_token = None
     staff.reset_token_expiry = None
     staff.failed_login_count = 0

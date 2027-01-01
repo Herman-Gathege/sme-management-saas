@@ -163,7 +163,9 @@ def logout():
 
     user = User.query.get(int(user_id))
     if user:
-        user.refresh_token = None
+        # Empty string = revoked session. NULL means "legacy pre-migration
+        # token" and is accepted once on /refresh for backfill.
+        user.refresh_token = ""
         db.session.commit()
 
     return jsonify({"message": "Logged out"}), 200
@@ -218,7 +220,8 @@ def reset_password():
         return jsonify({"error": message}), 400
 
     user.password_hash = generate_password_hash(new_password)
-    user.refresh_token = None
+    # Empty string = revoked session; NULL = legacy token (backfill on refresh).
+    user.refresh_token = ""
     user.reset_token = None
     user.reset_token_expiry = None
     user.failed_login_count = 0
@@ -254,8 +257,8 @@ def change_password():
         return jsonify({"error": message}), 400
 
     user.password_hash = generate_password_hash(new_password)
-    # Invalidate all sessions (refresh token cleared).
-    user.refresh_token = None
+    # Invalidate all sessions (empty string = revoked, not legacy NULL).
+    user.refresh_token = ""
     db.session.commit()
 
     return jsonify({"message": "Password changed"}), 200
