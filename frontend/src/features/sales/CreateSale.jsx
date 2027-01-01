@@ -33,8 +33,9 @@ export default function CreateSale() {
   const [mpesaError, setMpesaError] = useState("");
   const [cashError, setCashError] = useState("");
   const [receiptData, setReceiptData] = useState(null);
+  const [pdfError, setPdfError] = useState("");
 
-  // const API_BASE = import.meta.env.VITE_API_URL;
+  const API_BASE = import.meta.env.VITE_API_URL || "";
   const PAYMENT_METHODS = [
     { value: "cash", label: "Cash" },
     { value: "mpesa", label: "M-Pesa" },
@@ -274,6 +275,44 @@ export default function CreateSale() {
 
   const printReceipt = () => {
     window.print();
+  };
+
+  const downloadReceipt = async () => {
+    setPdfError("");
+    try {
+      const query = new URLSearchParams();
+      if (receiptData.payment_method === "cash") {
+        if (receiptData.cash_received != null) {
+          query.set("cash_received", String(receiptData.cash_received));
+        }
+        if (receiptData.balance != null) {
+          query.set("balance", String(receiptData.balance));
+        }
+      }
+      const queryString = query.toString();
+
+      const res = await fetch(
+        `${API_BASE}/api/sales/${receiptData.sale_id}/receipt.pdf${queryString ? `?${queryString}` : ""}`,
+        { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
+      );
+      if (!res.ok) {
+        setPdfError(`Receipt PDF failed (${res.status})`);
+        console.error("Receipt PDF failed:", res.status);
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `receipt-${receiptData.sale_id}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setPdfError("Could not download the receipt PDF.");
+      console.error(e);
+    }
   };
 
   const newSale = () => {
@@ -736,9 +775,16 @@ export default function CreateSale() {
             <button
               type="button"
               className="btn primary-btn"
+              onClick={downloadReceipt}
+            >
+              Download Receipt
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
               onClick={printReceipt}
             >
-              Print / Save as PDF
+              Print
             </button>
             <button
               type="button"
@@ -747,6 +793,14 @@ export default function CreateSale() {
             >
               New Sale
             </button>
+            {pdfError && (
+              <p
+                className="text-error"
+                style={{ position: "fixed", top: 64, right: 16, margin: 0 }}
+              >
+                {pdfError}
+              </p>
+            )}
           </div>
           <div id="receipt-print" className="receipt-sheet">
             <div className="receipt-inner">

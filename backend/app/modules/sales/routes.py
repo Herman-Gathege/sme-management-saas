@@ -337,3 +337,45 @@ def get_sales_for_owner():
 def get_receipt(sale_id):
     receipt = ReceiptGenerator.generate(sale_id)
     return receipt, 200
+
+
+# ✅ SALE RECEIPT PDF (server-generated download)
+@sales_bp.route("/<int:sale_id>/receipt.pdf", methods=["GET"])
+@jwt_required()
+def get_receipt_pdf(sale_id):
+    user_id = get_jwt_identity()
+    user = User.query.get(user_id)
+    if not user:
+        return jsonify({"error": "Invalid token"}), 401
+
+    sale = Sale.query.get(sale_id)
+    if not sale or (user.role != "super_admin" and
+                    sale.organization_id != user.organization_id):
+        return jsonify({"error": "Not found"}), 404
+
+    items = SaleItem.query.filter_by(sale_id=sale.id).all()
+
+    from app.services.receipt_pdf import generate_receipt_pdf
+    from flask import send_file
+    from io import BytesIO
+
+    cash_received = request.args.get("cash_received", type=float)
+    balance = request.args.get("balance", type=float)
+
+    pdf_bytes = generate_receipt_pdf(
+        sale,
+        items,
+        sale.customer,
+        sale.organization,
+        sale.branch,
+        sale.user,
+        cash_received=cash_received,
+        balance=balance,
+    )
+
+    return send_file(
+        BytesIO(pdf_bytes),
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name=f"receipt-{sale.id}.pdf",
+    )
