@@ -142,6 +142,15 @@ Login page	frontend/src/features/auth/Login.jsx
 Role routing	frontend/src/features/auth/DashboardDecision.jsx
 Nginx config	frontend/nginx.conf
 Compose (server)	docker-compose.server.yml
+## AntiGravity / agent clones
+
+Agents MUST work in the canonical repo:
+~/Projects/2026-projects/webloomTech/Fullstack-Projects/sme-management-saas
+Do NOT clone to a different location. If an agent's environment
+forces a different path, it must report that up front and the
+changes must be cherry-picked / re-applied to the canonical clone
+before deploy. Deploys are always from the canonical clone.
+
 End of AGENT.md — reflects the repository state as of 2026-12-31.
 
 
